@@ -124,8 +124,8 @@ function openProduct(id){const p=data.products.find(x=>x.id===id)||{};openModal(
 <label>Categoría</label><div class="row"><select name="category" id="prodCat">${data.categories.map(c=>`<option ${p.category===c?'selected':''}>${esc(c)}</option>`).join('')}</select><button type="button" class="secondary small" onclick="openCategory()">＋</button></div>
 <div class="fieldrow"><div><label>Referencia</label><input name="reference" value="${esc(p.reference||'')}" placeholder="Referencia interna"></div><div><label>Precio (€)</label><input name="price" type="number" min="0" step="0.01" value="${esc(p.price??'')}" placeholder="0,00"></div></div>
 <label>Código de barras</label><div class="row"><input name="barcode" id="barcodeInput" value="${esc(p.barcode||'')}" placeholder="Escribe o escanea"><button type="button" class="secondary" onclick="scanBarcode()">Escanear</button></div>
-<label>Foto del producto</label><input id="prodPhoto" type="file" accept="image/*" capture="environment"><img id="prodPreview" style="display:${p.photo?'block':'none'};max-width:100px;max-height:90px;object-fit:cover;margin-top:8px;border-radius:8px" src="${p.photo||''}">
-<label>Foto del código de barras (opcional)</label><input id="barPhoto" type="file" accept="image/*" capture="environment">
+<label>Foto del producto</label><input id="prodPhoto" type="file" accept="image/*"><img id="prodPreview" style="display:${p.photo?'block':'none'};max-width:100px;max-height:90px;object-fit:cover;margin-top:8px;border-radius:8px" src="${p.photo||''}">
+<label>Foto del código de barras (opcional)</label><input id="barPhoto" type="file" accept="image/*">
 <div class="actions" style="margin-top:18px"><button type="submit">Guardar producto</button>${id?`<button type="button" class="danger" onclick="deleteProduct('${id}')">Eliminar</button>`:''}</div>
 </form>`);
 $('prodPhoto').addEventListener('change',()=>photoPreview('prodPhoto','prodPreview'));

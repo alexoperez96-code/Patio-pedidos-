@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#242a30">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mi Patio">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Mi Patio</title>
+<style>
+:root{--bg:#171c20;--panel:#242b31;--panel2:#303941;--text:#f4f6f7;--muted:#aeb8c0;--accent:#f28c28;--line:#3d474f;--good:#45b879;--warn:#e9b949;--bad:#e36d6d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding-bottom:84px}
+header{position:sticky;top:0;z-index:5;background:var(--panel);padding:calc(12px + env(safe-area-inset-top)) 16px 12px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.brand{font-size:21px;font-weight:850;letter-spacing:1px}.brand span{color:var(--accent)}.sub{font-size:10px;color:var(--muted);letter-spacing:1.2px}
+main{max-width:760px;margin:auto;padding:16px}.view{display:none}.view.active{display:block}
+h2{font-size:20px;margin:4px 0 14px}h3{font-size:15px;margin:0 0 10px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tile,.card,.stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.tile{min-height:100px;text-align:left;color:var(--text);font-size:15px;font-weight:700}.tile b{display:block;font-size:24px;color:var(--accent);margin-bottom:4px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px}.stat small{display:block;color:var(--muted)}.stat strong{font-size:25px;color:var(--accent)}
+button,.btn{border:0;border-radius:10px;padding:11px 14px;background:var(--accent);color:#1c2227;font-weight:750;font-size:14px;cursor:pointer}
+button.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}button.danger{background:#6b3030;color:#fff}button.small{padding:7px 9px;font-size:12px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.row{display:flex;gap:12px;align-items:center}.between{justify-content:space-between}.muted{color:var(--muted);font-size:12px}
+input,select,textarea{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--text);border-radius:9px;padding:12px;font:inherit;margin-top:5px}
+label{display:block;font-size:13px;color:var(--muted);margin:11px 0 0}
+textarea{min-height:72px;resize:vertical}
+.fieldrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.product,.entry,.reminder{display:flex;gap:11px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;margin:9px 0}
+.thumb{width:58px;height:58px;flex:0 0 58px;object-fit:cover;border-radius:8px;background:var(--panel2);display:grid;place-items:center;color:var(--muted);font-size:22px}
+.info{flex:1;min-width:0}.info strong{display:block;overflow-wrap:anywhere}.price{color:var(--accent);font-weight:800}.tag{display:inline-block;border-radius:20px;background:var(--panel2);padding:4px 8px;font-size:11px;color:var(--muted)}
+.status-pendiente{color:var(--warn)}.status-reservado{color:#78b7ff}.status-preparado,.status-completado{color:var(--good)}.status-entregado{color:#b7a1ff}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:10;display:grid;grid-template-columns:repeat(5,1fr);background:var(--panel);border-top:1px solid var(--line);padding:7px 4px calc(7px + env(safe-area-inset-bottom))}
+nav button{background:transparent;color:var(--muted);padding:7px 2px;font-size:11px;border-radius:8px}nav button.active{color:var(--accent);background:var(--panel2)}
+nav .ico{display:block;font-size:19px;margin-bottom:2px}
+hr{border:0;border-top:1px solid var(--line);margin:13px 0}
+.empty{text-align:center;color:var(--muted);padding:24px 10px}
+.modal{position:fixed;inset:0;background:#000a;z-index:30;display:none;align-items:flex-end;justify-content:center}.modal.show{display:flex}.sheet{width:100%;max-width:760px;max-height:92vh;overflow:auto;background:var(--panel);border-radius:18px 18px 0 0;padding:18px 16px calc(22px + env(safe-area-inset-bottom))}
+.sheethead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.sheethead h2{margin:0}
+#toast{position:fixed;bottom:88px;left:50%;transform:translateX(-50%);background:#f4f6f7;color:#171c20;padding:10px 15px;border-radius:20px;z-index:50;display:none;font-weight:700;font-size:13px;max-width:90%;text-align:center}
+.colorpick{width:44px;height:40px;padding:2px}
+@media(min-width:650px){.modal{align-items:center}.sheet{border-radius:18px;max-height:85vh}.grid{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<header><div><div class="brand">MI <span>PATIO</span></div><div class="sub">GESTIÓN DE MATERIALES</div></div><div class="tag" id="connection">LOCAL</div></header>
+<main>
+<section id="home" class="view active">
+<h2>Resumen</h2>
+<div class="stats"><div class="stat"><small>Productos</small><strong id="statProducts">0</strong></div><div class="stat"><small>Preparaciones pendientes</small><strong id="statPending">0</strong></div></div>
+<div class="card"><div class="row between"><h3>Próximas preparaciones</h3><button class="small" onclick="go('planning')">Ver agenda</button></div><div id="homePlans"></div></div>
+<div class="grid" style="margin-top:12px">
+<button class="tile" onclick="openProduct()"><b>＋</b>Añadir producto</button>
+<button class="tile" onclick="openPlan()"><b>▦</b>Programar material</button>
+<button class="tile" onclick="openReminder()"><b>♧</b>Crear recordatorio</button>
+<button class="tile" onclick="go('products')"><b>⌕</b>Buscar productos</button>
+</div>
+</section>
+<section id="products" class="view">
+<div class="row between"><h2>Productos</h2><button onclick="openProduct()">＋ Añadir</button></div>
+<input id="productSearch" placeholder="Buscar nombre, referencia o código…" oninput="renderProducts()">
+<div class="row" style="margin:10px 0"><select id="categoryFilter" onchange="renderProducts()"><option value="">Todas las categorías</option></select><button class="secondary small" onclick="openCategory()">＋ Categoría</button></div>
+<div id="productList"></div>
+</section>
+<section id="planning" class="view">
+<div class="row between"><h2>Planificación</h2><button onclick="openPlan()">＋ Añadir</button></div>
+<label>Ver fecha</label><input type="date" id="planDate" onchange="renderPlanning()">
+<div id="dailyTotals"></div><hr><h3>Detalle de preparaciones</h3><div id="planList"></div>
+</section>
+<section id="reminders" class="view">
+<div class="row between"><h2>Recordatorios</h2><button onclick="openReminder()">＋ Crear</button></div>
+<p class="muted">Tareas, llamadas y avisos. Puedes exportarlos al calendario del iPhone.</p>
+<div id="reminderList"></div>
+</section>
+<section id="settings" class="view">
+<h2>Ajustes</h2>
+<div class="card">
+<h3>Personalizar apariencia</h3>
+<label>Color principal</label><input class="colorpick" type="color" id="accentPick" value="#f28c28" onchange="setAccent(this.value)">
+<label>Fondo</label><select id="themePick" onchange="setTheme(this.value)"><option value="dark">Oscuro</option><option value="light">Claro</option></select>
+</div>
+<div class="card" style="margin-top:12px">
+<h3>Copia de seguridad</h3><p class="muted">Guarda un archivo con tus productos, preparaciones, recordatorios y ajustes. Consérvalo en un lugar seguro.</p>
+<div class="actions"><button onclick="exportBackup()">Exportar copia</button><button class="secondary" onclick="document.getElementById('importFile').click()">Restaurar copia</button><input hidden type="file" id="importFile" accept="application/json" onchange="importBackup(event)"></div>
+</div>
+<div class="card" style="margin-top:12px">
+<h3>Calendario del iPhone</h3><p class="muted">Puedes exportar recordatorios y preparaciones como archivo .ics e importarlos en Calendario. Los avisos dependen de los ajustes que pongas al importarlos.</p>
+<button onclick="exportCalendar()">Exportar eventos .ics</button>
+</div>
+<div class="card" style="margin-top:12px">
+<h3>Datos de Mi Patio</h3><p class="muted">Los datos se guardan en este navegador y dispositivo. No se sincronizan todavía con otros móviles.</p>
+<button class="danger" onclick="clearAll()">Borrar todos los datos</button>
+</div>
+</section>
+</main>
+<nav>
+<button class="active" data-view="home" onclick="go('home')"><span class="ico">⌂</span>Inicio</button>
+<button data-view="products" onclick="go('products')"><span class="ico">▤</span>Productos</button>
+<button data-view="planning" onclick="go('planning')"><span class="ico">▦</span>Agenda</button>
+<button data-view="reminders" onclick="go('reminders')"><span class="ico">♧</span>Avisos</button>
+<button data-view="settings" onclick="go('settings')"><span class="ico">⚙</span>Ajustes</button>
+</nav>
+<div id="modal" class="modal" onclick="if(event.target===this)closeModal()"><div class="sheet"><div class="sheethead"><h2 id="modalTitle">Nuevo</h2><button class="secondary small" onclick="closeModal()">Cerrar</button></div><div id="modalBody"></div></div></div>
+<div id="toast"></div>
+<script>
+const DB='mi-patio-v1'; let data={products:[],plans:[],reminders:[],categories:['Áridos','Cementos','Morteros','Ladrillos y bloques','Prefabricados','Otros'],settings:{accent:'#f28c28',theme:'dark'}};
+const $=id=>document.getElementById(id);
+function load(){try{const x=JSON.parse(localStorage.getItem(DB));if(x)data={...data,...x,settings:{...data.settings,...x.settings}}}catch(e){}}
+function save(){localStorage.setItem(DB,JSON.stringify(data));}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function toast(s){$('toast').textContent=s;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',2300)}
+function today(){let d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
+function fmt(d){if(!d)return '';return new Date(d+'T12:00:00').toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short',year:'numeric'})}
+function go(v){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===v));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===v));if(v==='products')renderProducts();if(v==='planning')renderPlanning();if(v==='reminders')renderReminders();renderHome();window.scrollTo(0,0)}
+function openModal(title,html){$('modalTitle').textContent=title;$('modalBody').innerHTML=html;$('modal').classList.add('show')}
+function closeModal(){$('modal').classList.remove('show')}
+function photoPreview(inputId,previewId){const f=$(inputId).files[0];if(!f)return;const r=new FileReader();r.onload=()=>$(previewId).src=r.result;r.readAsDataURL(f)}
+function openProduct(id){const p=data.products.find(x=>x.id===id)||{};openModal(id?'Editar producto':'Nuevo producto',`
+<form id="productForm">
+<label>Nombre del producto *</label><input name="name" required value="${esc(p.name||'')}" placeholder="Ej. Hormigón seco">
+<label>Categoría</label><div class="row"><select name="category" id="prodCat">${data.categories.map(c=>`<option ${p.category===c?'selected':''}>${esc(c)}</option>`).join('')}</select><button type="button" class="secondary small" onclick="openCategory()">＋</button></div>
+<div class="fieldrow"><div><label>Referencia</label><input name="reference" value="${esc(p.reference||'')}" placeholder="Referencia interna"></div><div><label>Precio (€)</label><input name="price" type="number" min="0" step="0.01" value="${esc(p.price??'')}" placeholder="0,00"></div></div>
+<label>Código de barras</label><div class="row"><input name="barcode" id="barcodeInput" value="${esc(p.barcode||'')}" placeholder="Escribe o escanea"><button type="button" class="secondary" onclick="scanBarcode()">Escanear</button></div>
+<label>Foto del producto</label><input id="prodPhoto" type="file" accept="image/*" capture="environment"><img id="prodPreview" style="display:${p.photo?'block':'none'};max-width:100px;max-height:90px;object-fit:cover;margin-top:8px;border-radius:8px" src="${p.photo||''}">
+<label>Foto del código de barras (opcional)</label><input id="barPhoto" type="file" accept="image/*" capture="environment">
+<div class="actions" style="margin-top:18px"><button type="submit">Guardar producto</button>${id?`<button type="button" class="danger" onclick="deleteProduct('${id}')">Eliminar</button>`:''}</div>
+</form>`);
+$('prodPhoto').addEventListener('change',()=>photoPreview('prodPhoto','prodPreview'));
+$('productForm').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const old=data.products.find(x=>x.id===id)||{};const photo=await fileData($('prodPhoto').files[0])||old.photo||'';const barcodePhoto=await fileData($('barPhoto').files[0])||old.barcodePhoto||'';const obj={id:id||uid(),name:f.get('name').trim(),category:f.get('category'),reference:f.get('reference').trim(),price:f.get('price'),barcode:f.get('barcode').trim(),photo,barcodePhoto};if(id)data.products=data.products.map(x=>x.id===id?obj:x);else data.products.push(obj);save();closeModal();renderProducts();renderHome();toast('Producto guardado')};
+}
+function fileData(file){return new Promise(resolve=>{if(!file)return resolve('');const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>resolve('');r.readAsDataURL(file)})}
+function deleteProduct(id){if(!confirm('¿Eliminar este producto? Las preparaciones existentes se conservarán.'))return;data.products=data.products.filter(x=>x.id!==id);save();closeModal();renderProducts();renderHome();toast('Producto eliminado')}
+async function scanBarcode(){if(!('BarcodeDetector'in window)){toast('Este navegador no ofrece escaneo compatible. Escribe el código manualmente.');return}try{const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});const video=document.createElement('video');video.srcObject=stream;video.setAttribute('playsinline','');await video.play();openModal('Escanear código',`<video id="scanVideo" autoplay playsinline style="width:100%;border-radius:12px"></video><p class="muted">Enfoca el código de barras. Mantén el móvil estable.</p><button class="secondary" onclick="stopScan()">Cancelar</button>`);$('scanVideo').srcObject=stream;const detector=new BarcodeDetector();let active=true;window.stopScan=()=>{active=false;stream.getTracks().forEach(t=>t.stop());closeModal()};const tick=async()=>{if(!active)return;try{const codes=await detector.detect(video);if(codes.length){$('barcodeInput').value=codes[0].rawValue;stopScan();toast('Código leído')}}catch(e){}if(active)requestAnimationFrame(tick)};tick()}catch(e){toast('No se pudo abrir la cámara. Comprueba los permisos.')}} 
+function openCategory(){openModal('Gestionar categorías',`<p class="muted">Añade categorías o cambia su nombre. Para eliminar, selecciona una categoría.</p><label>Nueva categoría</label><div class="row"><input id="newCat" placeholder="Nombre"><button onclick="addCategory()">Añadir</button></div><hr>${data.categories.map((c,i)=>`<div class="row between" style="margin:8px 0"><span>${esc(c)}</span><div class="actions"><button class="secondary small" onclick="renameCategory(${i})">Cambiar</button><button class="danger small" onclick="removeCategory(${i})">×</button></div></div>`).join('')}`)}
+function addCategory(){const v=$('newCat').value.trim();if(!v)return;data.categories.push(v);save();openCategory();toast('Categoría añadida')}
+function renameCategory(i){const v=prompt('Nuevo nombre:',data.categories[i]);if(v&&v.trim()){const old=data.categories[i];data.categories[i]=v.trim();data.products.forEach(p=>{if(p.category===old)p.category=v.trim()});save();openCategory()}}
+function removeCategory(i){if(!confirm('¿Eliminar esta categoría?'))return;data.categories.splice(i,1);save();openCategory()}
+function renderProducts(){if(!$('productList'))return;const q=($('productSearch')?.value||'').toLowerCase();const cat=$('categoryFilter')?.value||'';$('categoryFilter').innerHTML='<option value="">Todas las categorías</option>'+data.categories.map(c=>`<option ${cat===c?'selected':''}>${esc(c)}</option>`).join('');const list=data.products.filter(p=>(!cat||p.category===cat)&&[p.name,p.reference,p.barcode].join(' ').toLowerCase().includes(q));$('productList').innerHTML=list.length?list.map(p=>`<div class="product" onclick="openProduct('${p.id}')"><div class="thumb">${p.photo?`<img src="${p.photo}" style="width:58px;height:58px;object-fit:cover;border-radius:8px">`:'▧'}</div><div class="info"><strong>${esc(p.name)}</strong><div class="muted">${esc(p.category||'Sin categoría')} · Ref. ${esc(p.reference||'—')}</div><div class="price">${p.price?esc(p.price)+' €':'Sin precio'}</div><div class="muted">Código: ${esc(p.barcode||'—')}</div></div><span>›</span></div>`).join(''):'<div class="empty">No hay productos. Añade el primero con el botón +.</div>'}
+function openPlan(id){const p=data.plans.find(x=>x.id===id)||{};openModal(id?'Editar preparación':'Programar material',`
+<form id="planForm">
+<label>Producto *</label><select name="productId" required><option value="">Selecciona un producto</option>${data.products.map(x=>`<option value="${x.id}" ${p.productId===x.id?'selected':''}>${esc(x.name)} · ${esc(x.reference||'Sin ref.')}</option>`).join('')}</select>
+<div class="fieldrow"><div><label>Cantidad *</label><input name="quantity" type="number" min="0.01" step="any" required value="${esc(p.quantity||'')}" placeholder="Ej. 5"></div><div><label>Unidad</label><input name="unit" value="${esc(p.unit||'ud.')}" placeholder="ud., palés, sacos..."></div></div>
+<label>Fecha de preparación *</label><input name="date" type="date" required value="${p.date||today()}">
+<label>Número de pedido (opcional)</label><input name="order" value="${esc(p.order||'')}" placeholder="Ej. 45821">
+<label>Observaciones</label><textarea name="notes" placeholder="Qué hay que preparar...">${esc(p.notes||'')}</textarea>
+<label>Estado</label><select name="status">${['Pendiente','Reservado','Preparado','Entregado'].map(s=>`<option ${p.status===s?'selected':''}>${s}</option>`).join('')}</select>
+<div class="actions" style="margin-top:18px"><button>Guardar preparación</button>${id?`<button type="button" class="danger" onclick="deletePlan('${id}')">Eliminar</button>`:''}</div>
+</form>`);
+$('planForm').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);const obj={id:id||uid(),productId:f.get('productId'),quantity:Number(f.get('quantity')),unit:f.get('unit')||'ud.',date:f.get('date'),order:f.get('order').trim(),notes:f.get('notes').trim(),status:f.get('status')};if(id)data.plans=data.plans.map(x=>x.id===id?obj:x);else data.plans.push(obj);save();closeModal();renderPlanning();renderHome();toast('Preparación guardada')}}
+function deletePlan(id){if(!confirm('¿Eliminar esta preparación?'))return;data.plans=data.plans.filter(x=>x.id!==id);save();closeModal();renderPlanning();renderHome()}
+function renderPlanning(){if(!$('planDate'))return;if(!$('planDate').value)$('planDate').value=today();const date=$('planDate').value;const plans=data.plans.filter(p=>p.date===date);const totals={};plans.forEach(p=>{const k=p.productId;totals[k]=(totals[k]||0)+p.quantity});$('dailyTotals').innerHTML=plans.length?`<div class="card"><h3>Totales del día · ${fmt(date)}</h3>${Object.entries(totals).map(([id,q])=>{const p=data.products.find(x=>x.id===id);return `<div class="row between" style="margin:8px 0"><span>${esc(p?.name||'Producto eliminado')}</span><strong class="price">${q}</strong></div>`}).join('')}</div>`:'<div class="empty">No hay preparaciones para este día.</div>';$('planList').innerHTML=plans.length?plans.map(p=>{const pr=data.products.find(x=>x.id===p.productId);return `<div class="entry"><div class="info"><strong>${esc(pr?.name||'Producto eliminado')} · ${p.quantity} ${esc(p.unit)}</strong><div class="muted">Pedido: ${esc(p.order||'Sin número')} · ${esc(p.notes||'Sin observaciones')}</div><span class="tag status-${p.status.toLowerCase()}">${esc(p.status)}</span></div><button class="secondary small" onclick="openPlan('${p.id}')">Editar</button></div>`}).join(''):'<div class="empty">Las preparaciones de este día aparecerán aquí.</div>'}
+function openReminder(id){const r=data.reminders.find(x=>x.id===id)||{};openModal(id?'Editar recordatorio':'Nuevo recordatorio',`
+<form id="remForm"><label>Tipo</label><select name="type"><option ${r.type==='Llamar'?'selected':''}>Llamar</option><option ${r.type==='Tarea'?'selected':''}>Tarea</option><option ${r.type==='Aviso'?'selected':''}>Aviso</option></select>
+<label>Qué tienes que recordar *</label><input name="title" required value="${esc(r.title||'')}" placeholder="Ej. Llamar para confirmar el pedido">
+<div class="fieldrow"><div><label>Fecha</label><input name="date" type="date" required value="${r.date||today()}"></div><div><label>Hora</label><input name="time" type="time" value="${r.time||'09:00'}"></div></div>
+<label>Avisar con antelación</label><select name="lead"><option value="0">A la hora indicada</option><option value="1">1 día antes</option><option value="2">2 días antes</option><option value="7">1 semana antes</option></select>
+<div class="actions" style="margin-top:18px"><button>Guardar recordatorio</button>${id?`<button type="button" class="danger" onclick="deleteReminder('${id}')">Eliminar</button>`:''}</div></form>`);
+$('remForm').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);const obj={id:id||uid(),type:f.get('type'),title:f.get('title').trim(),date:f.get('date'),time:f.get('time'),lead:Number(f.get('lead')),done:false};if(id)data.reminders=data.reminders.map(x=>x.id===id?{...x,...obj}:x);else data.reminders.push(obj);save();closeModal();renderReminders();toast('Recordatorio guardado')}}
+function deleteReminder(id){if(!confirm('¿Eliminar recordatorio?'))return;data.reminders=data.reminders.filter(x=>x.id!==id);save();closeModal();renderReminders()}
+function renderReminders(){$('reminderList').innerHTML=data.reminders.length?data.reminders.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).map(r=>`<div class="reminder"><div class="info"><strong>${esc(r.title)}</strong><div class="muted">${esc(r.type)} · ${fmt(r.date)} · ${esc(r.time)}</div><span class="tag">${r.done?'Completado':'Pendiente'}</span></div><div class="actions"><button class="secondary small" onclick="toggleReminder('${r.id}')">${r.done?'↶':'✓'}</button><button class="secondary small" onclick="openReminder('${r.id}')">Editar</button></div></div>`).join(''):'<div class="empty">Todavía no tienes recordatorios.</div>'}
+function toggleReminder(id){const r=data.reminders.find(x=>x.id===id);r.done=!r.done;save();renderReminders()}
+function renderHome(){if(!$('homePlans'))return;$('statProducts').textContent=data.products.length;$('statPending').textContent=data.plans.filter(p=>p.status==='Pendiente'||p.status==='Reservado').length;const upcoming=[...data.plans].filter(p=>p.date>=today()).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,5);$('homePlans').innerHTML=upcoming.length?upcoming.map(p=>{const pr=data.products.find(x=>x.id===p.productId);return `<div class="row between" style="margin:9px 0"><div><strong>${esc(pr?.name||'Producto eliminado')}</strong><div class="muted">${fmt(p.date)} · Pedido ${esc(p.order||'—')}</div></div><strong class="price">${p.quantity} ${esc(p.unit)}</strong></div>`}).join(''):'<div class="empty">Todavía no hay preparaciones futuras.</div>'}
+function setAccent(v){data.settings.accent=v;document.documentElement.style.setProperty('--accent',v);save()}
+function setTheme(v){data.settings.theme=v;const light=v==='light';document.documentElement.style.setProperty('--bg',light?'#f1f3f4':'#171c20');document.documentElement.style.setProperty('--panel',light?'#ffffff':'#242b31');document.documentElement.style.setProperty('--panel2',light?'#e6e9eb':'#303941');document.documentElement.style.setProperty('--text',light?'#20262b':'#f4f6f7');document.documentElement.style.setProperty('--muted',light?'#626d75':'#aeb8c0');document.documentElement.style.setProperty('--line',light?'#d4d9dd':'#3d474f');save()}
+function exportBackup(){const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});download(blob,'mi-patio-copia-'+today()+'.json')}
+function importBackup(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);if(!x.products||!x.plans)throw 0;if(!confirm('Esto sustituirá los datos actuales. ¿Continuar?'))return;data=x;save();location.reload()}catch(err){alert('El archivo no parece una copia válida de Mi Patio.')}};r.readAsText(f)}
+function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)}
+function exportCalendar(){const events=[];data.plans.forEach(p=>{const pr=data.products.find(x=>x.id===p.productId);events.push({date:p.date,time:'08:00',title:`Preparar ${p.quantity} ${p.unit} de ${pr?.name||'material'}${p.order?' · Pedido '+p.order:''}`,desc:p.notes||''})});data.reminders.filter(r=>!r.done).forEach(r=>events.push({date:r.date,time:r.time||'09:00',lead:r.lead||0,title:r.type+': '+r.title,desc:''}));if(!events.length){toast('No hay eventos para exportar');return}const stamp=(d,t)=>d.replaceAll('-','')+'T'+(t||'09:00').replace(':','')+'00';const ics='BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Mi Patio//ES\r\n'+events.map((e,i)=>`BEGIN:VEVENT\r\nUID:${i}-${Date.now()}@mipatio\r\nDTSTAMP:${new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'')}\r\nDTSTART:${stamp(e.date,e.time)}\r\nSUMMARY:${e.title.replace(/[,;]/g,' ')}\r\nDESCRIPTION:${e.desc.replace(/[,;]/g,' ')}\r\nBEGIN:VALARM\r\nTRIGGER:${e.lead?'-P'+e.lead+'D':'-PT15M'}\r\nACTION:DISPLAY\r\nDESCRIPTION:${e.title.replace(/[,;]/g,' ')}\r\nEND:VALARM\r\nEND:VEVENT\r\n`).join('')+'END:VCALENDAR';download(new Blob([ics],{type:'text/calendar'}),'mi-patio-calendario.ics');toast('Calendario exportado')}
+function clearAll(){if(!confirm('¿Seguro que quieres borrar todos los productos, preparaciones y recordatorios? Exporta una copia antes si quieres conservarlos.'))return;localStorage.removeItem(DB);location.reload()}
+load();setAccent(data.settings.accent||'#f28c28');setTheme(data.settings.theme||'dark');$('planDate').value=today();renderHome();
+if('serviceWorker'in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+</body></html>

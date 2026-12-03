@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mi-patio-shell-v21';
+const CACHE_NAME = 'mi-patio-shell-v22';
 const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).catch(() => Promise.resolve()));

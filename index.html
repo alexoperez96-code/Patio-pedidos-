@@ -105,7 +105,7 @@ body[data-panel-style="contrast"] .home-section,body[data-panel-style="contrast"
 @media(max-width:390px){.pulse-metric strong{font-size:22px}.pulse-metric span{font-size:10px}}
 </style></head>
 <body>
-<header><div><div class="brand">ALMACÉN</div><div class="sub">GESTIÓN DE MATERIALES</div></div><div class="header-right"><div class="clock-badge" aria-label="Hora actual"><span class="clock-dot"></span><strong id="liveClock">--:--:--</strong></div><div class="tag" id="connection">LOCAL · v21</div></div></header>
+<header><div><div class="brand">ALMACÉN</div><div class="sub">GESTIÓN DE MATERIALES</div></div><div class="header-right"><div class="clock-badge" aria-label="Hora actual"><span class="clock-dot"></span><strong id="liveClock">--:--:--</strong></div><div class="tag" id="connection">LOCAL · v22</div></div></header>
 <main>
 <section id="home" class="view active">
 <h2>Resumen</h2>
@@ -360,39 +360,60 @@ $('remForm').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);cons
 function deleteReminder(id){if(!confirm('¿Eliminar recordatorio?'))return;data.reminders=data.reminders.filter(x=>x.id!==id);save();closeModal();renderReminders()}
 function renderReminders(){$('reminderList').innerHTML=data.reminders.length?data.reminders.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).map(r=>`<div class="reminder"><div class="info"><strong>${esc(r.title)}</strong><div class="muted">${esc(r.type)} · ${fmt(r.date)} · ${esc(r.time)}</div><span class="tag">${r.done?'Completado':'Pendiente'}</span></div><div class="actions"><button class="secondary small" onclick="toggleReminder('${r.id}')">${r.done?'↶':'✓'}</button><button class="secondary small" onclick="openReminder('${r.id}')">Editar</button></div></div>`).join(''):'<div class="empty">Todavía no tienes recordatorios.</div>'}
 function toggleReminder(id){const r=data.reminders.find(x=>x.id===id);r.done=!r.done;save();renderReminders()}
+function homePlanDateKey(value){
+ const s=String(value||'').trim();
+ const first=s.slice(0,10);
+ const parts=first.split('-');
+ if(parts.length===3&&parts[0].length===4&&parts.every(x=>x.length>0&&Number.isFinite(Number(x)))){
+  const y=Number(parts[0]),m=Number(parts[1]),d=Number(parts[2]);
+  const check=new Date(y,m-1,d);
+  if(check.getFullYear()===y&&check.getMonth()===m-1&&check.getDate()===d)return `${parts[0]}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+ }
+ // Compatibilidad con fechas guardadas como DD/MM/AAAA
+ const slash=first.split('/');
+ if(slash.length===3&&slash[2].length===4&&slash.every(x=>Number.isFinite(Number(x)))){
+  return `${slash[2]}-${String(Number(slash[1])).padStart(2,'0')}-${String(Number(slash[0])).padStart(2,'0')}`;
+ }
+ return '';
+}
 function renderPatioPulse(plans){
  const todayKey=today();
- const todayPlans=plans.filter(p=>String(p.date||'').slice(0,10)===todayKey);
- const futurePlans=plans.filter(p=>String(p.date||'').slice(0,10)>todayKey);
+ const todayPlans=plans.filter(p=>homePlanDateKey(p.date)===todayKey);
+ const futurePlans=plans.filter(p=>homePlanDateKey(p.date)>todayKey);
  const incidents=(data.incidents||[]).length;
  $('pulseToday').textContent=todayPlans.length;
  $('pulseUpcoming').textContent=futurePlans.length;
  $('pulseIncidents').textContent=incidents;
  $('pulseDate').textContent=new Date().toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short'}).toUpperCase();
- const next=[...plans].sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')))[0];
+ const next=[...plans].sort((a,b)=>homePlanDateKey(a.date).localeCompare(homePlanDateKey(b.date)))[0];
  if(next){
   const product=data.products.find(x=>x.id===next.productId),name=product?.name||next.productName||'Material';
-  $('pulseNext').textContent='SIGUIENTE: '+name+' · '+fmt(String(next.date).slice(0,10))+' · Pedido '+(next.order||'sin número');
+  $('pulseNext').textContent='SIGUIENTE: '+name+' · '+fmt(homePlanDateKey(next.date))+' · Pedido '+(next.order||'sin número');
  }else $('pulseNext').textContent='No hay preparaciones pendientes. El patio está al día.';
 }
 function renderHome(){
  if(!$('homePlans'))return;
+ data.plans=data.plans||[];
+ data.products=data.products||[];
+ data.settings=data.settings||{};
  $('statProducts').textContent=data.products.length;
  $('statPending').textContent=data.plans.filter(p=>p.status==='Pendiente'||p.status==='Reservado').length;
  const todayKey=today();
- const upcoming=[...(data.plans||[])].filter(p=>{
-  const raw=String(p.date||'').trim();
-  const key=/^\\d{4}-\\d{2}-\\d{2}/.test(raw)?raw.slice(0,10):'';
+ const upcoming=[...data.plans].filter(p=>{
+  const key=homePlanDateKey(p.date);
   return key&&key>=todayKey&&p.status!=='Entregado'&&p.status!=='Cancelado';
- }).sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
+ }).sort((a,b)=>homePlanDateKey(a.date).localeCompare(homePlanDateKey(b.date)));
  $('homePlans').innerHTML=upcoming.length?upcoming.map(p=>{
   const pr=data.products.find(x=>x.id===p.productId),name=pr?.name||p.productName||'Producto eliminado';
-  const sack=/1000\\s*kg/i.test(name),pack=Math.max(1,Math.floor(Number(data.settings.prepPackSizes?.[p.productId])||1)),qty=Number(p.quantity)||0,pallets=qty/pack;
+  const compactName=String(name).toLowerCase().replace(/\\s/g,'');
+  const sack=compactName.includes('1000kg');
+  const pack=Math.max(1,Math.floor(Number(data.settings.prepPackSizes?.[p.productId])||1));
+  const qty=Number(p.quantity)||0,pallets=qty/pack;
   const qtyLabel=sack?`${qty.toLocaleString('es-ES')} sacas`:`${qty.toLocaleString('es-ES')} uds.`;
   const palletLabel=!sack&&pack>1?`<small class="home-pallet-count">(${Number.isInteger(pallets)?pallets:pallets.toLocaleString('es-ES',{maximumFractionDigits:1})} ${pallets===1?'palé':'palés'})</small>`:'';
   const orderLabel=p.order?`<span class="home-plan-order">(PEDIDO ${esc(p.order)})</span>`:'<span class="home-plan-order">(SIN NÚMERO DE PEDIDO)</span>';
-  return `<div class="row between home-plan-row" style="margin:0;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.82)"><div class="home-plan-info"><strong>${esc(name)}</strong><div class="home-plan-meta">${fmt(String(p.date).slice(0,10))} ${orderLabel}</div></div><strong class="price home-plan-quantity">${qtyLabel}${palletLabel}</strong></div>`;
- }).join(''):'<div class="empty">Todavía no hay preparaciones futuras. Selecciona cantidades, guarda la fecha y pulsa «Generar preparación» para incorporarlas aquí.</div>';
+  return `<div class="row between home-plan-row" style="margin:0;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.82)"><div class="home-plan-info"><strong>${esc(name)}</strong><div class="home-plan-meta">${fmt(homePlanDateKey(p.date))} ${orderLabel}</div></div><strong class="price home-plan-quantity">${qtyLabel}${palletLabel}</strong></div>`;
+ }).join(''):'<div class="empty">Todavía no hay preparaciones futuras. Cuando generes una preparación con fecha de hoy o posterior, aparecerá aquí automáticamente.</div>';
  renderPatioPulse(upcoming);
  renderOrderDesk();applyHomeLayout();
 }
@@ -429,7 +450,7 @@ function importBackup(e){const f=e.target.files[0];if(!f)return;const r=new File
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)}
 function exportCalendar(){const events=[];data.plans.forEach(p=>{const pr=data.products.find(x=>x.id===p.productId);events.push({date:p.date,time:'08:00',title:`Preparar ${p.quantity} ${p.unit} de ${pr?.name||'material'}${p.order?' · Pedido '+p.order:''}`,desc:p.notes||''})});data.reminders.filter(r=>!r.done).forEach(r=>events.push({date:r.date,time:r.time||'09:00',lead:r.lead||0,title:r.type+': '+r.title,desc:''}));if(!events.length){toast('No hay eventos para exportar');return}const stamp=(d,t)=>d.replaceAll('-','')+'T'+(t||'09:00').replace(':','')+'00';const ics='BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Mi Patio//ES\r\n'+events.map((e,i)=>`BEGIN:VEVENT\r\nUID:${i}-${Date.now()}@mipatio\r\nDTSTAMP:${new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'')}\r\nDTSTART:${stamp(e.date,e.time)}\r\nSUMMARY:${e.title.replace(/[,;]/g,' ')}\r\nDESCRIPTION:${e.desc.replace(/[,;]/g,' ')}\r\nBEGIN:VALARM\r\nTRIGGER:${e.lead?'-P'+e.lead+'D':'-PT15M'}\r\nACTION:DISPLAY\r\nDESCRIPTION:${e.title.replace(/[,;]/g,' ')}\r\nEND:VALARM\r\nEND:VEVENT\r\n`).join('')+'END:VCALENDAR';download(new Blob([ics],{type:'text/calendar'}),'mi-patio-calendario.ics');toast('Calendario exportado')}
 function clearAll(){if(!confirm('¿Seguro que quieres borrar todos los productos, preparaciones y recordatorios? Exporta una copia antes si quieres conservarlos.'))return;localStorage.removeItem(DB);location.reload()}
-async function startApp(){try{await initialiseStorage();setAccent(data.settings.accent||'#f28c28');setTheme(data.settings.theme||'dark');document.body.dataset.panelStyle=data.settings.panelStyle||'plain';if($('panelStylePick'))$('panelStylePick').value=data.settings.panelStyle||'plain';$('planDate').value=today();renderProducts();renderPlanning();renderPreparation();renderReminders();renderHome();$('connection').textContent='LOCAL · v21'}catch(err){alert('No se pudo preparar el almacenamiento de Mi Patio. No se han borrado los datos antiguos. Haz una copia de seguridad antes de continuar. Detalle: '+err.message);try{const x=JSON.parse(localStorage.getItem(DB));if(x)data={...data,...x,settings:{...data.settings,...x.settings}}}catch(e){}renderHome()}}
+async function startApp(){try{await initialiseStorage();setAccent(data.settings.accent||'#f28c28');setTheme(data.settings.theme||'dark');document.body.dataset.panelStyle=data.settings.panelStyle||'plain';if($('panelStylePick'))$('panelStylePick').value=data.settings.panelStyle||'plain';$('planDate').value=today();renderProducts();renderPlanning();renderPreparation();renderReminders();renderHome();$('connection').textContent='LOCAL · v22'}catch(err){alert('No se pudo preparar el almacenamiento de Mi Patio. No se han borrado los datos antiguos. Haz una copia de seguridad antes de continuar. Detalle: '+err.message);try{const x=JSON.parse(localStorage.getItem(DB));if(x)data={...data,...x,settings:{...data.settings,...x.settings}}}catch(e){}renderHome()}}
 startApp();
 
 function updateLiveClock(){const el=$('liveClock');if(!el)return;const now=new Date();el.textContent=now.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});}

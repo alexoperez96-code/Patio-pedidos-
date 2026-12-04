@@ -89,6 +89,14 @@ body[data-panel-style="contrast"] .home-section,body[data-panel-style="contrast"
 
 .header-right{display:flex;flex-direction:column;align-items:flex-end;gap:5px}.clock-badge{display:flex;align-items:center;gap:7px;padding:6px 10px;border-radius:10px;background:linear-gradient(135deg,#303941,#20262c);border:1px solid #f28c2866;box-shadow:0 3px 10px #0002;color:#fff;font-variant-numeric:tabular-nums}.clock-badge strong{font-size:15px;letter-spacing:1px;font-weight:900}.clock-dot{width:7px;height:7px;border-radius:50%;background:#48c47b;box-shadow:0 0 0 3px #48c47b22}.order-desk-title{display:flex;flex-direction:column;gap:8px}.order-desk-title h3{font-size:17px;margin:0}.order-desk-title .muted{margin:5px 0 0;line-height:1.45}.home-head-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-start}.order-desk .empty{line-height:1.55;text-align:left;padding:16px 4px}.order-card-head{align-items:flex-start}.order-number{font-size:21px;letter-spacing:.3px}
 
+
+.prep-batch{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:10px 0 14px;background:rgba(255,255,255,.018)}
+.prep-batch-heading{display:flex;align-items:center;justify-content:space-between;padding:2px 2px 9px;border-bottom:1px solid var(--line);margin-bottom:3px}
+.prep-batch-heading strong{display:block;color:var(--accent);font-size:14px;font-weight:900;letter-spacing:.35px}
+.prep-batch-heading small{display:block;color:var(--muted);font-size:11px;font-weight:650;margin-top:3px}
+.prep-batch-lines .prep-queue-item{border:0;border-bottom:1px solid var(--line);border-radius:0;padding:11px 0;margin:0;background:transparent}
+.prep-batch-lines .prep-queue-item:last-child{border-bottom:0;padding-bottom:3px}
+#prepQueue{scroll-margin-top:16px}
 </style>
 <style>
 .home-plan-meta{margin-top:3px;color:var(--muted);font-size:14px;line-height:1.35}
@@ -125,7 +133,7 @@ body[data-panel-style="contrast"] .home-section,body[data-panel-style="contrast"
 @media(max-width:390px){.pulse-metric strong{font-size:22px}.pulse-metric span{font-size:10px}}
 </style></head>
 <body>
-<header><div><div class="brand">ALMACÉN</div><div class="sub">GESTIÓN DE MATERIALES</div></div><div class="header-right"><div class="clock-badge" aria-label="Hora actual"><span class="clock-dot"></span><strong id="liveClock">--:--:--</strong></div><div class="tag" id="connection">LOCAL · v27</div></div></header>
+<header><div><div class="brand">ALMACÉN</div><div class="sub">GESTIÓN DE MATERIALES</div></div><div class="header-right"><div class="clock-badge" aria-label="Hora actual"><span class="clock-dot"></span><strong id="liveClock">--:--:--</strong></div><div class="tag" id="connection">LOCAL · v28</div></div></header>
 <main>
 <section id="home" class="view active">
 <h2>Resumen</h2>
@@ -310,16 +318,18 @@ function prepGenerateBatch(){
  const order=orderNumber.trim();
  if(!order){toast('Escribe el número de pedido para continuar');return}
  let created=0;
+ const batchId=uid();
+ const batchCreatedAt=Date.now();
  data.plans=data.plans||[];
  selected.forEach(product=>{
   const quantity=prepQty[product.id]||0;
   const date=prepDates[product.id]||tomorrow();
-  const pack=prepPackSize(product.id),saca=prepIsSaca(product);data.plans.push({id:uid(),productId:product.id,productName:product.name,productCategory:product.category||'',quantity,unit:'unidades',date,order,notes:'Preparación de material grande',status:'Visto',source:'quick-preparation',createdAt:Date.now()+created,packSize:pack,fullPallets:saca?0:Math.floor(quantity/pack),looseUnits:saca?0:quantity%pack,sacks:saca?quantity:0,isSaca:saca});
+  const pack=prepPackSize(product.id),saca=prepIsSaca(product);data.plans.push({id:uid(),productId:product.id,productName:product.name,productCategory:product.category||'',quantity,unit:'unidades',date,order,notes:'Preparación de material grande',status:'Visto',source:'quick-preparation',batchId,batchCreatedAt,createdAt:batchCreatedAt+created,packSize:pack,fullPallets:saca?0:Math.floor(quantity/pack),looseUnits:saca?0:quantity%pack,sacks:saca?quantity:0,isSaca:saca});
   prepQty[product.id]=0;created++;
  });
  try{save()}catch(err){toast('No se pudo guardar: '+err.message);return}
- renderPreparation();renderPlanning();renderHome();go('home');
- toast(created+' materiales añadidos a Próximas preparaciones · Pedido '+order);
+ renderPreparation();renderPlanning();renderHome();go('preparation');requestAnimationFrame(()=>{$('prepQueue')?.scrollIntoView({behavior:'smooth',block:'start'})});
+ toast(created+' materiales añadidos a Preparación en curso · Pedido '+order);
 }
 function prepGenerate(id){prepGenerateBatch()}
 function prepChangeStatus(id,status){const p=data.plans.find(x=>x.id===id);if(!p)return;p.status=status;save();renderPreparation();renderPlanning();renderHome()}
@@ -380,7 +390,28 @@ function prepBindReorder(){
  });
 }
 function renderPreparation(){if(!$('prepProductRows'))return;const q=($('prepSearch')?.value||'').trim().toLowerCase(),cat=$('prepCategory')?.value||'';const cf=$('prepCategory');const previous=cat;cf.innerHTML='<option value="">Todas las categorías</option>'+data.categories.map(c=>`<option value="${esc(c)}" ${previous===c?'selected':''}>${esc(c)}</option>`).join('');const order=data.settings.prepOrder||[];const products=data.products.filter(p=>(!cat||p.category===cat)&&[p.name,p.reference,p.category].join(' ').toLowerCase().includes(q)).sort((a,b)=>{const ia=order.indexOf(a.id),ib=order.indexOf(b.id);if(ia<0&&ib<0)return a.name.localeCompare(b.name,'es');if(ia<0)return 1;if(ib<0)return -1;return ia-ib});$('prepProductRows').innerHTML=products.length?products.map(p=>{const qty=prepQty[p.id]||0,date=prepDates[p.id]||tomorrow();return `<div class="prep-row" data-product-id="${p.id}" draggable="true"><div class="prep-name" title="${esc(p.name)}">${esc(p.name)}</div><div class="prep-controls"><button type="button" class="secondary small prep-pack" onclick="prepSetPackSize('${p.id}')" title="Configurar unidades por saca o palé">×${prepPackSize(p.id)}</button><button type="button" class="secondary small prep-drag" aria-label="Mantener pulsado para mover ${esc(p.name)}" title="Mantener pulsado para mover">☰</button><button class="secondary small" aria-label="Restar un formato de ${esc(p.name)}" onclick="prepChange('${p.id}',-1)">−</button><span class="prep-quantity-wrap"><input class="prep-qty-input" type="number" min="0" step="1" inputmode="numeric" id="prepqty-${p.id}" value="${qty}" aria-label="Cantidad total de ${esc(p.name)}" onchange="prepQtyTyped('${p.id}',this.value)"><small class="prep-breakdown" id="preppallets-${p.id}">${esc(prepBreakdownText(qty,p,prepPackSize(p.id)))}</small></span><button class="secondary small" aria-label="Sumar un formato de ${esc(p.name)}" onclick="prepChange('${p.id}',1)">+</button><button class="secondary small" aria-label="Fecha prevista ${esc(fmt(date))}" title="${esc(fmt(date))}" onclick="prepChooseDate('${p.id}')">▦</button></div></div>`}).join(''):'<div class="empty">No hay productos que coincidan. Añade productos en el catálogo para verlos aquí.</div>';prepBindReorder();renderPrepSummary();renderPrepBatchButton();
-const queue=data.plans.filter(p=>p.source==='quick-preparation'&&['Pendiente','Reservado','Preparado','Entregado','Visto','Preparando','Hecho'].includes(p.status)).sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0)||String(b.date||'').localeCompare(String(a.date||'')));$('prepCount').textContent=queue.filter(p=>prepDisplayStatus(p)!=='Hecho').length+' pendientes';$('prepQueue').innerHTML=queue.length?queue.map(p=>{const pr=data.products.find(x=>x.id===p.productId),st=prepDisplayStatus(p),pack=Math.max(1,Number(p.packSize)||prepPackSize(p.productId)),saca=p.isSaca??prepIsSaca(pr),full=p.fullPallets??(saca?0:Math.floor(p.quantity/pack)),loose=p.looseUnits??(saca?0:p.quantity%pack),breakdown=saca?`${p.sacks??p.quantity} sacas`:pack>1?`${full} ${full===1?'palé':'palés'}${loose?' + '+loose+' sueltas':''}`:'Formato ×1 · '+p.quantity+' unidades';return `<div class="prep-queue-item ${st==='Hecho'?'status-done':''}"><div class="info"><strong>${esc(pr?.name||p.productName||'Producto eliminado')} · ${Number(p.quantity).toLocaleString('es-ES')} ${esc(p.unit||'unidades')}</strong><div class="muted">Para ${fmt(p.date)} · Pedido: ${esc(p.order||'Sin número')}</div><div class="prep-queue-meta">${esc(breakdown)}</div></div><div class="actions" style="display:flex;flex-direction:column;gap:6px;align-items:flex-end"><select class="prep-status status-${st.toLowerCase()}" aria-label="Estado de preparación" onchange="prepChangeStatus('${p.id}',this.value)"><option ${st==='Visto'?'selected':''}>Visto</option><option ${st==='Preparando'?'selected':''}>Preparando</option><option ${st==='Hecho'?'selected':''}>Hecho</option></select><button class="secondary small" onclick="prepDelete('${p.id}')">Eliminar</button></div></div>`}).join(''):'<div class="empty">Todavía no has generado materiales.</div>'}
+const queue=data.plans.filter(p=>p.source==='quick-preparation'&&['Pendiente','Reservado','Preparado','Entregado','Visto','Preparando','Hecho'].includes(p.status));
+const batches=new Map();
+queue.forEach(p=>{
+ const orderKey=String(p.order||'Sin número').trim()||'Sin número';
+ const createdAt=Number(p.batchCreatedAt)||Number(p.createdAt)||0;
+ const legacyMinute=Math.floor((Number(p.createdAt)||0)/60000);
+ const key=p.batchId||`legacy:${orderKey}:${legacyMinute||'sin-fecha'}`;
+ if(!batches.has(key))batches.set(key,{order:orderKey,createdAt,items:[]});
+ const b=batches.get(key);
+ if(!b.createdAt||createdAt<b.createdAt)b.createdAt=createdAt;
+ b.items.push(p);
+});
+const orderedBatches=[...batches.values()].sort((a,b)=>a.createdAt-b.createdAt);
+$('prepCount').textContent=queue.filter(p=>prepDisplayStatus(p)!=='Hecho').length+' pendientes';
+$('prepQueue').innerHTML=orderedBatches.length?orderedBatches.map((batch,index)=>{
+ const lines=[...batch.items].sort((a,b)=>(Number(a.createdAt)||0)-(Number(b.createdAt)||0)).map(p=>{
+  const pr=data.products.find(x=>x.id===p.productId),st=prepDisplayStatus(p),pack=Math.max(1,Number(p.packSize)||prepPackSize(p.productId)),saca=p.isSaca??prepIsSaca(pr),full=p.fullPallets??(saca?0:Math.floor(p.quantity/pack)),loose=p.looseUnits??(saca?0:p.quantity%pack),breakdown=saca?`${p.sacks??p.quantity} sacas`:pack>1?`${full} ${full===1?'palé':'palés'}${loose?' + '+loose+' sueltas':''}`:'Formato ×1 · '+p.quantity+' unidades';
+  return `<div class="prep-queue-item ${st==='Hecho'?'status-done':''}"><div class="info"><strong>${esc(pr?.name||p.productName||'Producto eliminado')} · ${Number(p.quantity).toLocaleString('es-ES')} ${esc(p.unit||'unidades')}</strong><div class="muted">Para ${fmt(p.date)}</div><div class="prep-queue-meta">${esc(breakdown)}</div></div><div class="actions" style="display:flex;flex-direction:column;gap:6px;align-items:flex-end"><select class="prep-status status-${st.toLowerCase()}" aria-label="Estado de preparación" onchange="prepChangeStatus('${p.id}',this.value)"><option ${st==='Visto'?'selected':''}>Visto</option><option ${st==='Preparando'?'selected':''}>Preparando</option><option ${st==='Hecho'?'selected':''}>Hecho</option></select><button class="secondary small" onclick="prepDelete('${p.id}')">Eliminar</button></div></div>`;
+ }).join('');
+ return `<section class="prep-batch"><div class="prep-batch-heading"><div><strong>PEDIDO ${esc(batch.order)}</strong><small>Generación ${index+1} · ${batch.items.length} ${batch.items.length===1?'material':'materiales'}</small></div></div><div class="prep-batch-lines">${lines}</div></section>`;
+}).join(''):'<div class="empty">Todavía no has generado materiales.</div>';
+}
 
 function openReminder(id){const r=data.reminders.find(x=>x.id===id)||{};openModal(id?'Editar recordatorio':'Nuevo recordatorio',`
 <form id="remForm"><label>Tipo</label><select name="type"><option ${r.type==='Llamar'?'selected':''}>Llamar</option><option ${r.type==='Tarea'?'selected':''}>Tarea</option><option ${r.type==='Aviso'?'selected':''}>Aviso</option></select>
@@ -506,7 +537,7 @@ function importBackup(e){const f=e.target.files[0];if(!f)return;const r=new File
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)}
 function exportCalendar(){const events=[];data.plans.forEach(p=>{const pr=data.products.find(x=>x.id===p.productId);events.push({date:p.date,time:'08:00',title:`Preparar ${p.quantity} ${p.unit} de ${pr?.name||'material'}${p.order?' · Pedido '+p.order:''}`,desc:p.notes||''})});data.reminders.filter(r=>!r.done).forEach(r=>events.push({date:r.date,time:r.time||'09:00',lead:r.lead||0,title:r.type+': '+r.title,desc:''}));if(!events.length){toast('No hay eventos para exportar');return}const stamp=(d,t)=>d.replaceAll('-','')+'T'+(t||'09:00').replace(':','')+'00';const ics='BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Mi Patio//ES\r\n'+events.map((e,i)=>`BEGIN:VEVENT\r\nUID:${i}-${Date.now()}@mipatio\r\nDTSTAMP:${new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'')}\r\nDTSTART:${stamp(e.date,e.time)}\r\nSUMMARY:${e.title.replace(/[,;]/g,' ')}\r\nDESCRIPTION:${e.desc.replace(/[,;]/g,' ')}\r\nBEGIN:VALARM\r\nTRIGGER:${e.lead?'-P'+e.lead+'D':'-PT15M'}\r\nACTION:DISPLAY\r\nDESCRIPTION:${e.title.replace(/[,;]/g,' ')}\r\nEND:VALARM\r\nEND:VEVENT\r\n`).join('')+'END:VCALENDAR';download(new Blob([ics],{type:'text/calendar'}),'mi-patio-calendario.ics');toast('Calendario exportado')}
 function clearAll(){if(!confirm('¿Seguro que quieres borrar todos los productos, preparaciones y recordatorios? Exporta una copia antes si quieres conservarlos.'))return;localStorage.removeItem(DB);location.reload()}
-async function startApp(){try{await initialiseStorage();setAccent(data.settings.accent||'#f28c28');setTheme(data.settings.theme||'dark');document.body.dataset.panelStyle=data.settings.panelStyle||'plain';if($('panelStylePick'))$('panelStylePick').value=data.settings.panelStyle||'plain';$('planDate').value=today();renderProducts();renderPlanning();renderPreparation();renderReminders();renderHome();$('connection').textContent='LOCAL · v27'}catch(err){alert('No se pudo preparar el almacenamiento de Mi Patio. No se han borrado los datos antiguos. Haz una copia de seguridad antes de continuar. Detalle: '+err.message);try{const x=JSON.parse(localStorage.getItem(DB));if(x)data={...data,...x,settings:{...data.settings,...x.settings}}}catch(e){}renderHome()}}
+async function startApp(){try{await initialiseStorage();setAccent(data.settings.accent||'#f28c28');setTheme(data.settings.theme||'dark');document.body.dataset.panelStyle=data.settings.panelStyle||'plain';if($('panelStylePick'))$('panelStylePick').value=data.settings.panelStyle||'plain';$('planDate').value=today();renderProducts();renderPlanning();renderPreparation();renderReminders();renderHome();$('connection').textContent='LOCAL · v28'}catch(err){alert('No se pudo preparar el almacenamiento de Mi Patio. No se han borrado los datos antiguos. Haz una copia de seguridad antes de continuar. Detalle: '+err.message);try{const x=JSON.parse(localStorage.getItem(DB));if(x)data={...data,...x,settings:{...data.settings,...x.settings}}}catch(e){}renderHome()}}
 startApp();
 
 function updateLiveClock(){const el=$('liveClock');if(!el)return;const now=new Date();el.textContent=now.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});}

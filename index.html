@@ -120,6 +120,14 @@ body[data-panel-style="contrast"] .home-section,body[data-panel-style="contrast"
 .construction-family h3{display:flex;align-items:center;gap:9px;font-size:17px;font-weight:900;margin:0 0 9px;padding-bottom:8px;border-bottom:1px solid var(--line)}
 .construction-family h3 span{font-size:11px;color:var(--muted);background:var(--panel2);border-radius:20px;padding:3px 8px}
 .construction-product .danger{border-color:#874b4b;color:#ff9b9b}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.grid2>div{min-width:0}.grid2 input[type=color]{width:100%;height:42px}
+.truck-board{position:relative;width:100%;min-height:290px;border:2px dashed var(--line);border-radius:14px;overflow:hidden;background:var(--panel2);touch-action:pan-y}
+.truck-board>img.truck-base{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.truck-placeholder{min-height:290px;display:grid;place-content:center;text-align:center;color:var(--muted);font-size:20px;gap:8px}
+.truck-piece{position:absolute;width:72px;height:48px;border:2px solid #fff;border-radius:6px;background:#d7a64b;color:#222;display:flex;align-items:center;justify-content:center;text-align:center;font-size:10px;font-weight:900;box-shadow:0 2px 7px #0007;touch-action:none;user-select:none;z-index:2}
+.truck-piece.ind{background:#b6bec5}.truck-piece.saca{background:#d8d0b9;width:58px;height:58px;border-radius:9px}
+.truck-piece .piece-actions{position:absolute;top:-11px;right:-9px;display:flex;gap:2px}.truck-piece button{min-width:20px!important;padding:1px 4px!important;font-size:10px!important;border-radius:50%!important}
 </style>
 <style>
 .home-plan-meta{margin-top:3px;color:var(--muted);font-size:14px;line-height:1.35}
@@ -156,7 +164,7 @@ body[data-panel-style="contrast"] .home-section,body[data-panel-style="contrast"
 @media(max-width:390px){.pulse-metric strong{font-size:22px}.pulse-metric span{font-size:10px}}
 </style></head>
 <body>
-<header><div><div class="brand">ALMACÉN</div><div class="sub">GESTIÓN DE MATERIALES</div></div><div class="header-right"><div class="clock-badge" aria-label="Hora actual"><span class="clock-dot"></span><strong id="liveClock">--:--:--</strong></div><div class="tag" id="connection">LOCAL · v32</div></div></header>
+<header><div><div class="brand">ALMACÉN</div><div class="sub">GESTIÓN DE MATERIALES</div></div><div class="header-right"><div class="clock-badge" aria-label="Hora actual"><span class="clock-dot"></span><strong id="liveClock">--:--:--</strong></div><div class="tag" id="connection">LOCAL · v33</div></div></header>
 <main>
 <section id="home" class="view active">
 <h2>Resumen</h2>
@@ -229,6 +237,19 @@ body[data-panel-style="contrast"] .home-section,body[data-panel-style="contrast"
 <div class="home-layout-row"><strong>Próximas preparaciones</strong><span><button class="secondary small" onclick="moveHomeSection('homeUpcoming',-1)">↑</button><button class="secondary small" onclick="moveHomeSection('homeUpcoming',1)">↓</button></span></div>
 <div class="home-layout-row"><strong>Accesos rápidos</strong><span><button class="secondary small" onclick="moveHomeSection('homeShortcuts',-1)">↑</button><button class="secondary small" onclick="moveHomeSection('homeShortcuts',1)">↓</button></span></div></div>
 <button class="secondary" style="margin-top:10px" onclick="resetHomeLayout()">Restablecer orden y aspecto</button></div>
+
+<div class="card" style="margin-top:12px">
+<h3>🎨 Editor completo de diseño</h3><p class="muted">Personaliza colores, textos, tamaños y formas. Los cambios se guardan en este móvil.</p>
+<label>Qué quieres personalizar</label><select id="designTarget" onchange="loadDesignControls()">
+<option value="all">Todos los recuadros</option><option value="cards">Tarjetas y paneles</option><option value="prep">Preparaciones</option><option value="products">Productos y catálogo</option><option value="incidents">Incidencias y pedidos</option><option value="buttons">Botones</option><option value="headings">Títulos</option></select>
+<div class="grid2">
+<div><label>Fondo</label><input id="designBg" type="color" value="#242b31" onchange="applyDesignControls()"></div>
+<div><label>Texto</label><input id="designText" type="color" value="#f4f6f7" onchange="applyDesignControls()"></div>
+<div><label>Borde</label><input id="designBorder" type="color" value="#3d474f" onchange="applyDesignControls()"></div>
+<div><label>Tamaño de letra</label><input id="designFont" type="range" min="11" max="24" value="16" oninput="applyDesignControls()"></div>
+<div><label>Redondeo</label><input id="designRadius" type="range" min="0" max="30" value="14" oninput="applyDesignControls()"></div>
+<div><label>Espacio interior</label><input id="designPadding" type="range" min="6" max="28" value="14" oninput="applyDesignControls()"></div>
+</div><label>Título personalizado (opcional)</label><input id="designTitle" placeholder="Escribe un título"><div class="actions"><button type="button" class="secondary" onclick="resetDesignControls()">Restablecer este diseño</button></div></div>
 <div class="card" style="margin-top:12px"><h3>Copia de seguridad</h3><p class="muted">Guarda un archivo con tus productos, preparaciones, recordatorios y ajustes. Consérvalo en un lugar seguro.</p>
 <div class="actions"><button onclick="exportBackup()">Exportar copia</button><button class="secondary" onclick="document.getElementById('importFile').click()">Restaurar copia</button><input hidden type="file" id="importFile" accept="application/json" onchange="importBackup(event)"></div>
 </div>
@@ -246,6 +267,18 @@ body[data-panel-style="contrast"] .home-section,body[data-panel-style="contrast"
 </div>
 </section>
 </main>
+
+<section id="truck" class="view">
+<h2>🚚 Camión y carga</h2><p class="muted">Sube una imagen del camión o de la caja vista desde arriba. Coloca los palés encima como piezas de un puzle.</p>
+<div class="card"><div class="actions"><button type="button" onclick="$('truckImageInput').click()">Elegir imagen de galería</button><button type="button" class="secondary" onclick="$('truckCameraInput').click()">Hacer foto</button></div>
+<input id="truckImageInput" type="file" accept="image/*" onchange="handleTruckImage('truckImageInput')" style="display:none">
+<input id="truckCameraInput" type="file" accept="image/*" capture="environment" onchange="handleTruckImage('truckCameraInput')" style="display:none">
+<p class="muted">Mejor una foto o dibujo de la caja del camión visto desde arriba.</p></div>
+<div class="card"><div class="row between"><strong>Zona de carga · tablero</strong><button class="secondary small" onclick="clearTruckLoad()">Vaciar palés</button></div>
+<div id="truckBoard" class="truck-board"><div class="truck-placeholder">🚚<br>Primero sube la imagen de tu camión</div></div>
+<div class="actions" style="margin-top:10px"><button type="button" onclick="addTruckPallet('EUR')">＋ Palé europeo</button><button type="button" class="secondary" onclick="addTruckPallet('IND')">＋ Palé industrial</button><button type="button" class="secondary" onclick="addTruckPallet('SACA')">＋ Saca</button></div>
+<p class="muted">Arrastra las piezas con el dedo. Puedes girarlas y eliminarlas individualmente.</p><div id="truckLoadSummary" class="muted">0 piezas colocadas</div></div>
+</section>
 <nav>
 <button class="active" data-view="home" onclick="go('home')"><span class="ico">⌂</span>Inicio</button>
 <button data-view="products" onclick="go('products')"><span class="ico">▤</span>Productos</button>
@@ -253,6 +286,7 @@ body[data-panel-style="contrast"] .home-section,body[data-panel-style="contrast"
 <button data-view="preparation" onclick="go('preparation')"><span class="ico">＋</span>Preparación</button>
 <button data-view="reminders" onclick="go('reminders')"><span class="ico">♧</span>Avisos</button>
 <button data-view="settings" onclick="go('settings')"><span class="ico">⚙</span>Ajustes</button>
+<button data-view="truck" onclick="go('truck')"><span class="ico">🚚</span>Camión</button>
 </nav>
 <div id="modal" class="modal" onclick="if(event.target===this)closeModal()"><div class="sheet"><div class="sheethead"><h2 id="modalTitle">Nuevo</h2><button class="secondary small" onclick="closeModal()">Cerrar</button></div><div id="modalBody"></div></div></div>
 <div id="toast"></div>
@@ -277,7 +311,26 @@ function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt
 function toast(s){$('toast').textContent=s;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',2300)}
 function today(){let d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
 function fmt(d){if(!d)return '';return new Date(d+'T12:00:00').toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short',year:'numeric'})}
-function go(v){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===v));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===v));if(v==='products')renderProducts();if(v==='constructionCatalog')renderConstructionCatalog();if(v==='planning')renderPlanning();if(v==='preparation')renderPreparation();if(v==='reminders')renderReminders();renderHome();window.scrollTo(0,0)}
+
+const DESIGN_DEFAULT={bg:'#242b31',text:'#f4f6f7',border:'#3d474f',font:16,radius:14,padding:14,title:''};
+const DESIGN_SELECTORS={all:'.card,.prep-row,.construction-product,.incident-material-result,.prep-queue-item,.prep-summary',cards:'.card',prep:'.prep-row,.prep-queue-item,.prep-summary',products:'.product-card,.construction-product',incidents:'.incident-card,.incident-material-result',buttons:'button',headings:'h1,h2,h3'};
+function applySavedDesign(){const styles=data.settings.designStyles||{};Object.entries(styles).forEach(([key,v])=>{const sel=DESIGN_SELECTORS[key];if(!sel)return;document.querySelectorAll(sel).forEach(el=>{el.style.backgroundColor=v.bg;el.style.color=v.text;el.style.borderColor=v.border;el.style.borderRadius=v.radius+'px';el.style.padding=v.padding+'px';el.style.fontSize=v.font+'px'})});}
+function loadDesignControls(){const key=$('designTarget').value,v=(data.settings.designStyles||{})[key]||DESIGN_DEFAULT;$('designBg').value=v.bg;$('designText').value=v.text;$('designBorder').value=v.border;$('designFont').value=v.font;$('designRadius').value=v.radius;$('designPadding').value=v.padding;$('designTitle').value=v.title||'';}
+function applyDesignControls(){const key=$('designTarget').value,v={bg:$('designBg').value,text:$('designText').value,border:$('designBorder').value,font:+$('designFont').value,radius:+$('designRadius').value,padding:+$('designPadding').value,title:$('designTitle').value};data.settings.designStyles=data.settings.designStyles||{};data.settings.designStyles[key]=v;save();applySavedDesign();}
+function resetDesignControls(){const key=$('designTarget').value;data.settings.designStyles=data.settings.designStyles||{};delete data.settings.designStyles[key];save();document.querySelectorAll(DESIGN_SELECTORS[key]).forEach(el=>{el.style.backgroundColor='';el.style.color='';el.style.borderColor='';el.style.borderRadius='';el.style.padding='';el.style.fontSize=''});loadDesignControls();toast('Diseño restablecido');}
+let truckImageValue='',truckPieces=[];
+async function loadTruckData(){try{truckImageValue=await new Promise((resolve,reject)=>{const tx=imageDb.transaction(IMAGE_STORE,'readonly'),r=tx.objectStore(IMAGE_STORE).get('truck::photo');r.onsuccess=()=>resolve(r.result?.value||'');r.onerror=()=>reject(r.error)});}catch(e){}truckPieces=data.settings.truckPieces||[];renderTruckBoard();}
+async function saveTruckImage(value){await imageRequest('readwrite',s=>{if(value)s.put({id:'truck::photo',value});else s.delete('truck::photo')});}
+function handleTruckImage(input){const f=$(input).files?.[0];if(!f)return;if(f.size>8*1024*1024){toast('Elige una imagen de menos de 8 MB.');return}const r=new FileReader();r.onload=async()=>{try{truckImageValue=r.result;await saveTruckImage(truckImageValue);renderTruckBoard();toast('Imagen del camión guardada')}catch(e){toast('No se pudo guardar la imagen')}};r.readAsDataURL(f);}
+function renderTruckBoard(){const board=$('truckBoard');if(!board)return;board.innerHTML=(truckImageValue?`<img class="truck-base" src="${truckImageValue}" alt="Camión">`:'<div class="truck-placeholder">🚚<br>Sube una imagen del camión</div>')+truckPieces.map((p,i)=>`<div class="truck-piece ${p.type==='IND'?'ind':p.type==='SACA'?'saca':''}" data-piece="${i}" style="left:${p.x}%;top:${p.y}%;transform:rotate(${p.rot||0}deg)">${p.type==='EUR'?'EURO':p.type==='IND'?'INDUSTRIAL':'SACA'}<div class="piece-actions"><button type="button" onclick="rotateTruckPiece(${i})">↻</button><button type="button" onclick="removeTruckPiece(${i})">×</button></div></div>`).join('');$('truckLoadSummary').textContent=truckPieces.length+' piezas colocadas';board.querySelectorAll('.truck-piece').forEach(el=>el.addEventListener('pointerdown',startTruckDrag));}
+function addTruckPallet(type){truckPieces.push({type,x:5+(truckPieces.length%4)*19,y:5+Math.floor(truckPieces.length/4)*16,rot:0});saveTruckPieces();renderTruckBoard();}
+function removeTruckPiece(i){truckPieces.splice(i,1);saveTruckPieces();renderTruckBoard();}
+function rotateTruckPiece(i){truckPieces[i].rot=((truckPieces[i].rot||0)+90)%360;saveTruckPieces();renderTruckBoard();}
+function clearTruckLoad(){truckPieces=[];saveTruckPieces();renderTruckBoard();}
+function saveTruckPieces(){data.settings.truckPieces=truckPieces;save();$('truckLoadSummary').textContent=truckPieces.length+' piezas colocadas';}
+function startTruckDrag(e){if(e.target.tagName==='BUTTON')return;const el=e.currentTarget,idx=+el.dataset.piece,board=$('truckBoard'),rect=board.getBoundingClientRect();el.setPointerCapture(e.pointerId);const sx=e.clientX,sy=e.clientY,ox=truckPieces[idx].x,oy=truckPieces[idx].y;const move=ev=>{truckPieces[idx].x=Math.max(0,Math.min(90,ox+(ev.clientX-sx)/rect.width*100));truckPieces[idx].y=Math.max(0,Math.min(90,oy+(ev.clientY-sy)/rect.height*100));el.style.left=truckPieces[idx].x+'%';el.style.top=truckPieces[idx].y+'%'};const end=()=>{el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',end);el.removeEventListener('pointercancel',end);saveTruckPieces()};el.addEventListener('pointermove',move);el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);}
+
+function go(v){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===v));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===v));if(v==='products')renderProducts();if(v==='constructionCatalog')renderConstructionCatalog();if(v==='planning')renderPlanning();if(v==='preparation')renderPreparation();if(v==='reminders')renderReminders();if(v==='truck')loadTruckData();renderHome();applySavedDesign();window.scrollTo(0,0)}
 function openModal(title,html){$('modalTitle').textContent=title;$('modalBody').innerHTML=html;$('modal').classList.add('show')}
 function closeModal(){$('modal').classList.remove('show')}
 function photoPreview(inputId,previewId){const f=$(inputId).files[0];if(!f)return;const r=new FileReader();r.onload=()=>$(previewId).src=r.result;r.readAsDataURL(f)}
@@ -657,7 +710,7 @@ function importBackup(e){const f=e.target.files[0];if(!f)return;const r=new File
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)}
 function exportCalendar(){const events=[];data.plans.forEach(p=>{const pr=data.products.find(x=>x.id===p.productId);events.push({date:p.date,time:'08:00',title:`Preparar ${p.quantity} ${p.unit} de ${pr?.name||'material'}${p.order?' · Pedido '+p.order:''}`,desc:p.notes||''})});data.reminders.filter(r=>!r.done).forEach(r=>events.push({date:r.date,time:r.time||'09:00',lead:r.lead||0,title:r.type+': '+r.title,desc:''}));if(!events.length){toast('No hay eventos para exportar');return}const stamp=(d,t)=>d.replaceAll('-','')+'T'+(t||'09:00').replace(':','')+'00';const ics='BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Mi Patio//ES\r\n'+events.map((e,i)=>`BEGIN:VEVENT\r\nUID:${i}-${Date.now()}@mipatio\r\nDTSTAMP:${new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'')}\r\nDTSTART:${stamp(e.date,e.time)}\r\nSUMMARY:${e.title.replace(/[,;]/g,' ')}\r\nDESCRIPTION:${e.desc.replace(/[,;]/g,' ')}\r\nBEGIN:VALARM\r\nTRIGGER:${e.lead?'-P'+e.lead+'D':'-PT15M'}\r\nACTION:DISPLAY\r\nDESCRIPTION:${e.title.replace(/[,;]/g,' ')}\r\nEND:VALARM\r\nEND:VEVENT\r\n`).join('')+'END:VCALENDAR';download(new Blob([ics],{type:'text/calendar'}),'mi-patio-calendario.ics');toast('Calendario exportado')}
 function clearAll(){if(!confirm('¿Seguro que quieres borrar todos los productos, preparaciones y recordatorios? Exporta una copia antes si quieres conservarlos.'))return;localStorage.removeItem(DB);location.reload()}
-async function startApp(){try{await initialiseStorage();setAccent(data.settings.accent||'#f28c28');setTheme(data.settings.theme||'dark');document.body.dataset.panelStyle=data.settings.panelStyle||'plain';if($('panelStylePick'))$('panelStylePick').value=data.settings.panelStyle||'plain';$('planDate').value=today();renderProducts();renderPlanning();renderPreparation();renderReminders();renderHome();$('connection').textContent='LOCAL · v32'}catch(err){alert('No se pudo preparar el almacenamiento de Mi Patio. No se han borrado los datos antiguos. Haz una copia de seguridad antes de continuar. Detalle: '+err.message);try{const x=JSON.parse(localStorage.getItem(DB));if(x)data={...data,...x,settings:{...data.settings,...x.settings}}}catch(e){}renderHome()}}
+async function startApp(){try{await initialiseStorage();setAccent(data.settings.accent||'#f28c28');setTheme(data.settings.theme||'dark');document.body.dataset.panelStyle=data.settings.panelStyle||'plain';if($('panelStylePick'))$('panelStylePick').value=data.settings.panelStyle||'plain';$('planDate').value=today();renderProducts();renderPlanning();renderPreparation();renderReminders();renderHome();$('connection').textContent='LOCAL · v33'}catch(err){alert('No se pudo preparar el almacenamiento de Mi Patio. No se han borrado los datos antiguos. Haz una copia de seguridad antes de continuar. Detalle: '+err.message);try{const x=JSON.parse(localStorage.getItem(DB));if(x)data={...data,...x,settings:{...data.settings,...x.settings}}}catch(e){}renderHome()}}
 startApp();
 
 function updateLiveClock(){const el=$('liveClock');if(!el)return;const now=new Date();el.textContent=now.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});}
